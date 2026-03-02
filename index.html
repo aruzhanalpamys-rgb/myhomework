@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Global Countries Explorer</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-color: #f2f2f2;
+        --el-color: #ffffff;
+        --text-color: #111517;
+        --input-color: #858585;
+        --shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+      }
+
+      [data-theme="dark"] {
+        --bg-color: #202c37;
+        --el-color: #2b3945;
+        --text-color: #ffffff;
+        --input-color: #ffffff;
+        --shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+      }
+
+      * {
+        box-sizing: border-box;
+        transition:
+          background-color 0.3s ease,
+          color 0.3s ease;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+      }
+
+      header {
+        background-color: var(--el-color);
+        padding: 20px 5%;
+        box-shadow: var(--shadow);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 40px;
+      }
+
+      h1 {
+        font-size: 20px;
+        font-weight: 800;
+        margin: 0;
+      }
+
+      .controls-container {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding: 0 5%;
+        margin-bottom: 40px;
+      }
+
+      .search-box {
+        background-color: var(--el-color);
+        box-shadow: var(--shadow);
+        border-radius: 5px;
+        padding: 15px 30px;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        max-width: 450px;
+      }
+
+      .input {
+        border: none;
+        background: transparent;
+        color: var(--text-color);
+        margin-left: 15px;
+        width: 100%;
+        outline: none;
+        font-size: 14px;
+      }
+
+      .input::placeholder {
+        color: var(--input-color);
+      }
+
+      select,
+      .btn-search {
+        background-color: var(--el-color);
+        color: var(--text-color);
+        border: none;
+        box-shadow: var(--shadow);
+        padding: 15px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 50px;
+        padding: 0 5% 50px 5%;
+      }
+
+      .card {
+        background-color: var(--el-color);
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        transform: translateY(0);
+        transition: transform 0.2s;
+      }
+
+      .card:hover {
+        transform: translateY(-5px);
+      }
+
+      .flag-img {
+        width: 100%;
+        height: 160px;
+        object-fit: cover;
+      }
+
+      .card-content {
+        padding: 25px;
+      }
+
+      .card-content h3 {
+        margin: 0 0 15px 0;
+        font-size: 18px;
+        font-weight: 800;
+      }
+
+      .card-content p {
+        margin: 5px 0;
+        font-size: 14px;
+        font-weight: 300;
+      }
+
+      .card-content span {
+        font-weight: 600;
+      }
+
+      @media (max-width: 600px) {
+        header h1 {
+          font-size: 16px;
+        }
+        .controls-container {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Where in the world?</h1>
+      <select id="themeSelector">
+        <option value="light">☀️ Light Mode</option>
+        <option value="dark">🌙 Dark Mode</option>
+      </select>
+    </header>
+
+    <div class="container">
+      <div class="controls-container">
+        <div class="search-box">
+          <input
+            type="text"
+            class="input"
+            placeholder="Search for a country..."
+          />
+        </div>
+
+        <div style="display: flex; gap: 10px">
+          <select id="selectRole">
+            <option value="all">Filter by Region</option>
+            <option value="africa">Africa</option>
+            <option value="americas">Americas</option>
+            <option value="asia">Asia</option>
+            <option value="europe">Europe</option>
+            <option value="oceania">Oceania</option>
+          </select>
+          <button class="btn-search">Search</button>
+        </div>
+      </div>
+
+      <div class="cards" id="cardsContainer"></div>
+    </div>
+
+    <script>
+      const input = document.querySelector(".input");
+      const container = document.getElementById("cardsContainer");
+      const btn = document.querySelector(".btn-search");
+      const regionSelect = document.querySelector("#selectRole");
+      const themeSelector = document.querySelector("#themeSelector");
+
+      const URL = "./data.json";
+
+      themeSelector.addEventListener("change", (e) => {
+        document.documentElement.setAttribute("data-theme", e.target.value);
+      });
+
+      async function addNewCountries() {
+        container.innerHTML = "<p>Loading...</p>";
+        try {
+          const response = await fetch(URL);
+          const data = await response.json();
+
+          const searchText = input.value.trim().toLowerCase();
+          const selectedRegion = regionSelect.value.toLowerCase();
+
+          const filtered = data.filter((country) => {
+            const matchesSearch = country.name
+              .toLowerCase()
+              .includes(searchText);
+            const matchesRegion =
+              selectedRegion === "all" || selectedRegion === ""
+                ? true
+                : country.region.toLowerCase() === selectedRegion;
+            return matchesSearch && matchesRegion;
+          });
+
+          container.innerHTML = "";
+
+          filtered.forEach((country) => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+                        <img src="${country.flags.png}" alt="${country.name} flag" class="flag-img" />
+                        <div class="card-content">
+                            <h3>${country.name}</h3>
+                            <p><span>Population:</span> ${country.population.toLocaleString()}</p>
+                            <p><span>Region:</span> ${country.region}</p>
+                            <p><span>Capital:</span> ${country.capital || "N/A"}</p>
+                        </div>`;
+            container.appendChild(card);
+          });
+
+          if (filtered.length === 0) {
+            container.innerHTML =
+              "<p style='grid-column: 1/-1; text-align: center;'>No countries found matching your criteria.</p>";
+          }
+        } catch (error) {
+          container.innerHTML =
+            "<p>Error loading data. Please ensure data.json exists.</p>";
+          console.error(error);
+        }
+      }
+
+      btn.addEventListener("click", addNewCountries);
+      regionSelect.addEventListener("change", addNewCountries);
+
+      addNewCountries();
+    </script>
+  </body>
+</html>
